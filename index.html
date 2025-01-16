@@ -34,6 +34,15 @@
         <a id="downloadLink" class="hidden">Download Encoded Audio</a>
       </div>
     </div>
+
+    <div class="recording-section">
+      <h2>Test Recording</h2>
+      <p>Play the encoded audio and record it to test the steganography:</p>
+      <button id="startRecording">Start Recording</button>
+      <button id="stopRecording" disabled>Stop Recording</button>
+      <div id="recordingStatus"></div>
+      <audio id="recordedAudio" controls></audio>
+    </div>
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>

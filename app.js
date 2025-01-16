@@ -12,15 +12,23 @@ const decodeBtn = document.getElementById('decodeBtn');
 const outputAudio = document.getElementById('outputAudio');
 const outputImage = document.getElementById('outputImage');
 const downloadLink = document.getElementById('downloadLink');
+const startRecordingBtn = document.getElementById('startRecording');
+const stopRecordingBtn = document.getElementById('stopRecording');
+const recordedAudio = document.getElementById('recordedAudio');
+const recordingStatus = document.getElementById('recordingStatus');
 
 let currentAudioBuffer = null;
 let currentImageData = null;
+let mediaRecorder = null;
+let recordedChunks = [];
 
 // Event Listeners
 audioInput.addEventListener('change', handleAudioInput);
 imageInput.addEventListener('change', handleImageInput);
 encodeBtn.addEventListener('click', handleEncode);
 decodeBtn.addEventListener('click', handleDecode);
+startRecordingBtn.addEventListener('click', startRecording);
+stopRecordingBtn.addEventListener('click', stopRecording);
 
 async function handleAudioInput(e) {
   const file = e.target.files[0];
@@ -90,6 +98,58 @@ async function handleDecode() {
   } catch (error) {
     console.error('Decoding failed:', error);
     alert('Decoding failed. Please try again.');
+  }
+}
+
+async function startRecording() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaRecorder = new MediaRecorder(stream);
+    recordedChunks = [];
+
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data.size > 0) {
+        recordedChunks.push(e.data);
+      }
+    };
+
+    mediaRecorder.onstop = async () => {
+      const blob = new Blob(recordedChunks, { type: 'audio/wav' });
+      const arrayBuffer = await blob.arrayBuffer();
+      const audioBuffer = await stego.audioContext.decodeAudioData(arrayBuffer);
+      
+      // Auto-decode the recorded audio
+      try {
+        const decodedImageData = await stego.decode(audioBuffer);
+        const ctx = outputImage.getContext('2d');
+        outputImage.width = decodedImageData.width;
+        outputImage.height = decodedImageData.height;
+        ctx.putImageData(decodedImageData, 0, 0);
+      } catch (error) {
+        console.error('Decoding recorded audio failed:', error);
+        alert('Decoding recorded audio failed. Please try again.');
+      }
+
+      recordedAudio.src = URL.createObjectURL(blob);
+    };
+
+    mediaRecorder.start();
+    startRecordingBtn.disabled = true;
+    stopRecordingBtn.disabled = false;
+    recordingStatus.textContent = "Recording in progress...";
+  } catch (err) {
+    console.error('Error accessing microphone:', err);
+    alert('Could not access microphone. Please ensure microphone permissions are granted.');
+  }
+}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+    mediaRecorder.stop();
+    mediaRecorder.stream.getTracks().forEach(track => track.stop());
+    startRecordingBtn.disabled = false;
+    stopRecordingBtn.disabled = true;
+    recordingStatus.textContent = "Recording stopped. Processing...";
   }
 }
 
