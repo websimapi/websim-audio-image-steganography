@@ -3,11 +3,11 @@ import { AudioSteganography } from './steganography.js';
 const stego = new AudioSteganography();
 
 // DOM Elements
-const audioInput = document.getElementById('audioInput');
 const imageInput = document.getElementById('imageInput');
-const audioPlayer = document.getElementById('audioPlayer');
+const durationInput = document.getElementById('durationInput');
+const frequencyInput = document.getElementById('frequencyInput');
 const imagePreview = document.getElementById('imagePreview');
-const encodeBtn = document.getElementById('encodeBtn');
+const generateBtn = document.getElementById('generateBtn');
 const decodeBtn = document.getElementById('decodeBtn');
 const outputAudio = document.getElementById('outputAudio');
 const outputImage = document.getElementById('outputImage');
@@ -17,29 +17,16 @@ const stopRecordingBtn = document.getElementById('stopRecording');
 const recordedAudio = document.getElementById('recordedAudio');
 const recordingStatus = document.getElementById('recordingStatus');
 
-let currentAudioBuffer = null;
 let currentImageData = null;
 let mediaRecorder = null;
 let recordedChunks = [];
 
 // Event Listeners
-audioInput.addEventListener('change', handleAudioInput);
 imageInput.addEventListener('change', handleImageInput);
-encodeBtn.addEventListener('click', handleEncode);
+generateBtn.addEventListener('click', handleGenerate);
 decodeBtn.addEventListener('click', handleDecode);
 startRecordingBtn.addEventListener('click', startRecording);
 stopRecordingBtn.addEventListener('click', stopRecording);
-
-async function handleAudioInput(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-
-  const arrayBuffer = await file.arrayBuffer();
-  currentAudioBuffer = await stego.audioContext.decodeAudioData(arrayBuffer);
-  
-  const url = URL.createObjectURL(file);
-  audioPlayer.src = url;
-}
 
 async function handleImageInput(e) {
   const file = e.target.files[0];
@@ -58,16 +45,30 @@ async function handleImageInput(e) {
   img.src = URL.createObjectURL(file);
 }
 
-async function handleEncode() {
-  if (!currentAudioBuffer || !currentImageData) {
-    alert('Please select both audio and image files');
+async function handleGenerate() {
+  if (!currentImageData) {
+    alert('Please select an image file');
     return;
   }
 
   try {
-    const encodedBuffer = await stego.encode(currentAudioBuffer, currentImageData);
+    const duration = parseFloat(durationInput.value);
+    const frequency = parseFloat(frequencyInput.value);
+    const sampleRate = 44100;
     
-    // Convert AudioBuffer to WAV and create download link
+    // Generate carrier audio signal
+    const audioBuffer = stego.audioContext.createBuffer(1, duration * sampleRate, sampleRate);
+    const channelData = audioBuffer.getChannelData(0);
+    
+    // Generate sine wave
+    for (let i = 0; i < channelData.length; i++) {
+      channelData[i] = Math.sin(2 * Math.PI * frequency * i / sampleRate);
+    }
+    
+    // Encode image into the audio
+    const encodedBuffer = await stego.encode(audioBuffer, currentImageData);
+    
+    // Convert to WAV and create download link
     const wavBlob = await audioBufferToWav(encodedBuffer);
     const url = URL.createObjectURL(wavBlob);
     
@@ -76,19 +77,24 @@ async function handleEncode() {
     downloadLink.download = 'encoded_audio.wav';
     downloadLink.classList.remove('hidden');
   } catch (error) {
-    console.error('Encoding failed:', error);
-    alert('Encoding failed. Please try again.');
+    console.error('Generation failed:', error);
+    alert('Generation failed. Please try again.');
   }
 }
 
 async function handleDecode() {
-  if (!currentAudioBuffer) {
-    alert('Please select an audio file to decode');
+  if (!outputAudio.src) {
+    alert('Please generate an audio file to decode');
     return;
   }
 
   try {
-    const decodedImageData = await stego.decode(currentAudioBuffer);
+    const audioContext = new AudioContext();
+    const response = await fetch(outputAudio.src);
+    const arrayBuffer = await response.arrayBuffer();
+    const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+    
+    const decodedImageData = await stego.decode(audioBuffer);
     
     // Display decoded image
     const ctx = outputImage.getContext('2d');
@@ -116,7 +122,8 @@ async function startRecording() {
     mediaRecorder.onstop = async () => {
       const blob = new Blob(recordedChunks, { type: 'audio/wav' });
       const arrayBuffer = await blob.arrayBuffer();
-      const audioBuffer = await stego.audioContext.decodeAudioData(arrayBuffer);
+      const audioContext = new AudioContext();
+      const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
       
       // Auto-decode the recorded audio
       try {

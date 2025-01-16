@@ -9,20 +9,24 @@
     
     <div class="input-section">
       <div class="input-group">
-        <h2>Input Audio</h2>
-        <input type="file" id="audioInput" accept="audio/*">
-        <audio id="audioPlayer" controls></audio>
-      </div>
-
-      <div class="input-group">
         <h2>Input Image</h2>
         <input type="file" id="imageInput" accept="image/*">
         <img id="imagePreview">
       </div>
+
+      <div class="input-group">
+        <h2>Audio Settings</h2>
+        <label>Duration (seconds):
+          <input type="number" id="durationInput" value="3" min="1" max="10">
+        </label>
+        <label>Frequency (Hz):
+          <input type="number" id="frequencyInput" value="440" min="220" max="880">
+        </label>
+      </div>
     </div>
 
     <div class="controls">
-      <button id="encodeBtn">Encode Image into Audio</button>
+      <button id="generateBtn">Generate Audio with Image</button>
       <button id="decodeBtn">Decode Image from Audio</button>
     </div>
 
