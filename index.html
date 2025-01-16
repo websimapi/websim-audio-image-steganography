@@ -1,0 +1,44 @@
+<html>
+<head>
+  <title>Audio Image Steganography</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Audio-Image Steganography Tool</h1>
+    
+    <div class="input-section">
+      <div class="input-group">
+        <h2>Input Audio</h2>
+        <input type="file" id="audioInput" accept="audio/*">
+        <audio id="audioPlayer" controls></audio>
+      </div>
+
+      <div class="input-group">
+        <h2>Input Image</h2>
+        <input type="file" id="imageInput" accept="image/*">
+        <img id="imagePreview">
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="encodeBtn">Encode Image into Audio</button>
+      <button id="decodeBtn">Decode Image from Audio</button>
+    </div>
+
+    <div class="output-section">
+      <h2>Output</h2>
+      <div id="outputContainer">
+        <audio id="outputAudio" controls></audio>
+        <canvas id="outputImage"></canvas>
+        <a id="downloadLink" class="hidden">Download Encoded Audio</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+  <script type="module" src="steganography.js"></script>
+  <script type="module" src="app.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
