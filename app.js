@@ -3,51 +3,51 @@ import { AudioSteganography } from './steganography.js';
 const stego = new AudioSteganography();
 
 // DOM Elements
-const imageInput = document.getElementById('imageInput');
+const fileInput = document.getElementById('fileInput');
 const durationInput = document.getElementById('durationInput');
 const frequencyInput = document.getElementById('frequencyInput');
-const imagePreview = document.getElementById('imagePreview');
+const filePreview = document.getElementById('filePreview');
 const generateBtn = document.getElementById('generateBtn');
 const decodeBtn = document.getElementById('decodeBtn');
 const outputAudio = document.getElementById('outputAudio');
-const outputImage = document.getElementById('outputImage');
+const outputFile = document.getElementById('outputFile');
 const downloadLink = document.getElementById('downloadLink');
+const downloadFileLink = document.getElementById('downloadFileLink');
 const startRecordingBtn = document.getElementById('startRecording');
 const stopRecordingBtn = document.getElementById('stopRecording');
 const recordedAudio = document.getElementById('recordedAudio');
 const recordingStatus = document.getElementById('recordingStatus');
 
-let currentImageData = null;
+let currentFileData = null;
+let currentFileName = '';
 let mediaRecorder = null;
 let recordedChunks = [];
 
 // Event Listeners
-imageInput.addEventListener('change', handleImageInput);
+fileInput.addEventListener('change', handleFileInput);
 generateBtn.addEventListener('click', handleGenerate);
 decodeBtn.addEventListener('click', handleDecode);
 startRecordingBtn.addEventListener('click', startRecording);
 stopRecordingBtn.addEventListener('click', stopRecording);
 
-async function handleImageInput(e) {
+async function handleFileInput(e) {
   const file = e.target.files[0];
   if (!file) return;
 
-  const img = new Image();
-  img.onload = () => {
-    const canvas = document.createElement('canvas');
-    canvas.width = img.width;
-    canvas.height = img.height;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0);
-    currentImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    imagePreview.src = canvas.toDataURL();
+  currentFileName = file.name;
+  
+  // Read file as ArrayBuffer
+  const reader = new FileReader();
+  reader.onload = async (event) => {
+    currentFileData = new Uint8Array(event.target.result);
+    filePreview.textContent = `Selected file: ${file.name} (${formatFileSize(file.size)})`;
   };
-  img.src = URL.createObjectURL(file);
+  reader.readAsArrayBuffer(file);
 }
 
 async function handleGenerate() {
-  if (!currentImageData) {
-    alert('Please select an image file');
+  if (!currentFileData) {
+    alert('Please select a file');
     return;
   }
 
@@ -65,8 +65,8 @@ async function handleGenerate() {
       channelData[i] = Math.sin(2 * Math.PI * frequency * i / sampleRate);
     }
     
-    // Encode image into the audio
-    const encodedBuffer = await stego.encode(audioBuffer, currentImageData);
+    // Encode file into the audio
+    const encodedBuffer = await stego.encodeFile(audioBuffer, currentFileData, currentFileName);
     
     // Convert to WAV and create download link
     const wavBlob = await audioBufferToWav(encodedBuffer);
@@ -94,13 +94,18 @@ async function handleDecode() {
     const arrayBuffer = await response.arrayBuffer();
     const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
     
-    const decodedImageData = await stego.decode(audioBuffer);
+    const { data, filename } = await stego.decodeFile(audioBuffer);
     
-    // Display decoded image
-    const ctx = outputImage.getContext('2d');
-    outputImage.width = decodedImageData.width;
-    outputImage.height = decodedImageData.height;
-    ctx.putImageData(decodedImageData, 0, 0);
+    // Create download link for decoded file
+    const blob = new Blob([data]);
+    const url = URL.createObjectURL(blob);
+    
+    downloadFileLink.href = url;
+    downloadFileLink.download = filename;
+    downloadFileLink.textContent = `Download decoded file: ${filename}`;
+    downloadFileLink.classList.remove('hidden');
+    
+    outputFile.textContent = `Decoded file: ${filename} (${formatFileSize(data.length)})`;
   } catch (error) {
     console.error('Decoding failed:', error);
     alert('Decoding failed. Please try again.');
@@ -127,11 +132,16 @@ async function startRecording() {
       
       // Auto-decode the recorded audio
       try {
-        const decodedImageData = await stego.decode(audioBuffer);
-        const ctx = outputImage.getContext('2d');
-        outputImage.width = decodedImageData.width;
-        outputImage.height = decodedImageData.height;
-        ctx.putImageData(decodedImageData, 0, 0);
+        const { data, filename } = await stego.decodeFile(audioBuffer);
+        const blob = new Blob([data]);
+        const url = URL.createObjectURL(blob);
+        
+        downloadFileLink.href = url;
+        downloadFileLink.download = filename;
+        downloadFileLink.textContent = `Download decoded file: ${filename}`;
+        downloadFileLink.classList.remove('hidden');
+        
+        outputFile.textContent = `Decoded file: ${filename} (${formatFileSize(data.length)})`;
       } catch (error) {
         console.error('Decoding recorded audio failed:', error);
         alert('Decoding recorded audio failed. Please try again.');
@@ -204,4 +214,14 @@ function writeString(view, offset, string) {
   for (let i = 0; i < string.length; i++) {
     view.setUint8(offset + i, string.charCodeAt(i));
   }
+}
+
+function formatFileSize(size) {
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let index = 0;
+  while (size >= 1024 && index < units.length - 1) {
+    size /= 1024;
+    index++;
+  }
+  return `${size.toFixed(2)} ${units[index]}`;
 }

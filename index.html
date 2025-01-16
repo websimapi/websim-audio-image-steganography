@@ -1,17 +1,18 @@
-<html>
+<html lang="en">
 <head>
-  <title>Audio Image Steganography</title>
+  <meta charset="UTF-8">
+  <title>Audio File Steganography</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="container">
-    <h1>Audio-Image Steganography Tool</h1>
+    <h1>Audio File Steganography</h1>
     
     <div class="input-section">
       <div class="input-group">
-        <h2>Input Image</h2>
-        <input type="file" id="imageInput" accept="image/*">
-        <img id="imagePreview">
+        <h2>Input File</h2>
+        <input type="file" id="fileInput">
+        <div id="filePreview"></div>
       </div>
 
       <div class="input-group">
@@ -26,16 +27,17 @@
     </div>
 
     <div class="controls">
-      <button id="generateBtn">Generate Audio with Image</button>
-      <button id="decodeBtn">Decode Image from Audio</button>
+      <button id="generateBtn">Generate Audio with File</button>
+      <button id="decodeBtn">Decode File from Audio</button>
     </div>
 
     <div class="output-section">
       <h2>Output</h2>
       <div id="outputContainer">
         <audio id="outputAudio" controls></audio>
-        <canvas id="outputImage"></canvas>
+        <div id="outputFile"></div>
         <a id="downloadLink" class="hidden">Download Encoded Audio</a>
+        <a id="downloadFileLink" class="hidden">Download Decoded File</a>
       </div>
     </div>
 

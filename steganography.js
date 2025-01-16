@@ -3,30 +3,37 @@ export class AudioSteganography {
     this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
   }
 
-  async encode(audioBuffer, imageData) {
-    // Convert image data to binary string
-    const binaryData = this._imageToBinary(imageData);
+  async encodeFile(audioBuffer, fileData, filename) {
+    // Convert filename to binary
+    const filenameBinary = new TextEncoder().encode(filename);
+    
+    // Create header with file size and filename length
+    const header = new Uint32Array([
+      fileData.length,
+      filenameBinary.length
+    ]);
+    
+    // Combine header, filename, and file data
+    const fullData = new Uint8Array(header.buffer.byteLength + filenameBinary.length + fileData.length);
+    fullData.set(new Uint8Array(header.buffer), 0);
+    fullData.set(filenameBinary, header.buffer.byteLength);
+    fullData.set(fileData, header.buffer.byteLength + filenameBinary.length);
+    
+    // Convert to binary array
+    const binaryData = [];
+    for (let i = 0; i < fullData.length; i++) {
+      for (let bit = 0; bit < 8; bit++) {
+        binaryData.push((fullData[i] >> bit) & 1);
+      }
+    }
     
     // Get audio data
     const audioData = audioBuffer.getChannelData(0);
     const encodedData = new Float32Array(audioData);
     
-    // Embed image size information at the start
-    const sizeInfo = new Uint32Array([imageData.width, imageData.height]);
-    const sizeBytes = new Uint8Array(sizeInfo.buffer);
-    
-    // Encode size information
-    for (let i = 0; i < sizeBytes.length; i++) {
-      for (let bit = 0; bit < 8; bit++) {
-        const value = (sizeBytes[i] >> bit) & 1;
-        encodedData[i * 8 + bit] = this._embedBit(audioData[i * 8 + bit], value);
-      }
-    }
-    
-    // Encode image data
-    const startIndex = sizeBytes.length * 8;
+    // Encode data
     for (let i = 0; i < binaryData.length; i++) {
-      encodedData[startIndex + i] = this._embedBit(audioData[startIndex + i], binaryData[i]);
+      encodedData[i] = this._embedBit(audioData[i], binaryData[i]);
     }
     
     // Create new audio buffer with encoded data
@@ -40,31 +47,65 @@ export class AudioSteganography {
     return encodedBuffer;
   }
 
-  async decode(audioBuffer) {
+  async decodeFile(audioBuffer) {
     const audioData = audioBuffer.getChannelData(0);
     
-    // Extract size information
-    const sizeBytes = new Uint8Array(8);
-    for (let i = 0; i < sizeBytes.length; i++) {
+    // Extract header (8 bytes for two Uint32 values)
+    const headerBinary = [];
+    for (let i = 0; i < 8 * 8; i++) {
+      headerBinary.push(this._extractBit(audioData[i]));
+    }
+    
+    // Convert header binary to Uint32Array
+    const headerBytes = new Uint8Array(headerBinary.length / 8);
+    for (let i = 0; i < headerBytes.length; i++) {
       let byte = 0;
       for (let bit = 0; bit < 8; bit++) {
-        byte |= (this._extractBit(audioData[i * 8 + bit]) << bit);
+        byte |= (headerBinary[i * 8 + bit] << bit);
       }
-      sizeBytes[i] = byte;
+      headerBytes[i] = byte;
+    }
+    const header = new Uint32Array(headerBytes.buffer);
+    
+    const fileSize = header[0];
+    const filenameLength = header[1];
+    
+    // Extract filename
+    const filenameBinary = [];
+    const filenameStart = 8 * 8;
+    for (let i = 0; i < filenameLength * 8; i++) {
+      filenameBinary.push(this._extractBit(audioData[filenameStart + i]));
     }
     
-    const sizeInfo = new Uint32Array(sizeBytes.buffer);
-    const width = sizeInfo[0];
-    const height = sizeInfo[1];
+    // Convert filename binary to string
+    const filenameBytes = new Uint8Array(filenameLength);
+    for (let i = 0; i < filenameLength; i++) {
+      let byte = 0;
+      for (let bit = 0; bit < 8; bit++) {
+        byte |= (filenameBinary[i * 8 + bit] << bit);
+      }
+      filenameBytes[i] = byte;
+    }
+    const filename = new TextDecoder().decode(filenameBytes);
     
-    // Extract image data
-    const startIndex = sizeBytes.length * 8;
-    const binaryData = [];
-    for (let i = 0; i < width * height * 4; i++) {
-      binaryData.push(this._extractBit(audioData[startIndex + i]));
+    // Extract file data
+    const fileBinary = [];
+    const fileStart = filenameStart + filenameLength * 8;
+    for (let i = 0; i < fileSize * 8; i++) {
+      fileBinary.push(this._extractBit(audioData[fileStart + i]));
     }
     
-    return this._binaryToImage(binaryData, width, height);
+    // Convert file binary to data
+    const fileBytes = new Uint8Array(fileSize);
+    for (let i = 0; i < fileSize; i++) {
+      let byte = 0;
+      for (let bit = 0; bit < 8; bit++) {
+        byte |= (fileBinary[i * 8 + bit] << bit);
+      }
+      fileBytes[i] = byte;
+    }
+    
+    return { data: fileBytes, filename };
   }
 
   _embedBit(sample, bit) {
@@ -74,27 +115,5 @@ export class AudioSteganography {
 
   _extractBit(sample) {
     return Math.round((sample * 10000000) % 10);
-  }
-
-  _imageToBinary(imageData) {
-    const binary = [];
-    const data = imageData.data;
-    
-    for (let i = 0; i < data.length; i++) {
-      binary.push(data[i] & 1);
-    }
-    
-    return binary;
-  }
-
-  _binaryToImage(binary, width, height) {
-    const imageData = new ImageData(width, height);
-    const data = imageData.data;
-    
-    for (let i = 0; i < binary.length; i++) {
-      data[i] = binary[i] * 255;
-    }
-    
-    return imageData;
   }
 }

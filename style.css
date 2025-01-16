@@ -42,6 +42,13 @@ h1 {
   margin: 10px 0;
 }
 
+#filePreview {
+  margin: 10px 0;
+  padding: 10px;
+  background: #f8f9fa;
+  border-radius: 4px;
+}
+
 .controls {
   text-align: center;
   margin: 20px 0;
@@ -100,6 +107,13 @@ button:disabled:hover {
   margin: 10px 0;
 }
 
+#outputFile {
+  margin: 10px 0;
+  padding: 10px;
+  background: #f8f9fa;
+  border-radius: 4px;
+}
+
 audio {
   width: 100%;
   margin: 10px 0;
@@ -120,5 +134,19 @@ audio {
 }
 
 #downloadLink:hover {
+  background: #218838;
+}
+
+#downloadFileLink {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 10px 20px;
+  background: #28a745;
+  color: white;
+  text-decoration: none;
+  border-radius: 4px;
+}
+
+#downloadFileLink:hover {
   background: #218838;
 }
